@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>漢字バトル試作</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #111827;
+      color: #f9fafb;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .title {
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .subtitle {
+      color: #cbd5e1;
+      margin-bottom: 16px;
+      line-height: 1.6;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 16px;
+    }
+    .card {
+      background: #1f2937;
+      border: 1px solid #374151;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.24);
+    }
+    .section-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0 0 12px;
+    }
+    .status-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .status-box {
+      background: #0f172a;
+      border-radius: 14px;
+      padding: 12px;
+      border: 1px solid #334155;
+    }
+    .meter {
+      width: 100%;
+      height: 16px;
+      background: #374151;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .meter > div {
+      height: 100%;
+      transition: width 0.2s;
+      background: #22c55e;
+    }
+    .enemy-meter > div { background: #ef4444; }
+    .small {
+      color: #cbd5e1;
+      font-size: 13px;
+    }
+    .notice {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      line-height: 1.6;
+    }
+    .preview {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid #334155;
+    }
+    .preview-name {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .selected {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .slot {
+      width: 100px;
+      height: 100px;
+      border-radius: 16px;
+      border: 2px dashed #475569;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15,23,42,0.45);
+      color: #94a3b8;
+      text-align: center;
+      padding: 8px;
+    }
+    .slot.filled {
+      border-style: solid;
+      color: #fff;
+    }
+    .slot.attribute { background: #4c1d95; border-color: #8b5cf6; }
+    .slot.modifier { background: #0f3d2e; border-color: #10b981; }
+    .slot.effect { background: #7c2d12; border-color: #fb923c; }
+    .slot .big {
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 800;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    button.action {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+      background: #2563eb;
+      color: #fff;
+    }
+    button.action.secondary { background: #475569; }
+    button.action.warn { background: #b45309; }
+    button.action:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .hand {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .kanji-btn {
+      width: 86px;
+      min-height: 92px;
+      border: 1px solid #475569;
+      border-radius: 16px;
+      color: #f8fafc;
+      cursor: pointer;
+      transition: 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px;
+    }
+    .kanji-btn.attribute { background: #4c1d95; border-color: #8b5cf6; }
+    .kanji-btn.modifier { background: #0f3d2e; border-color: #10b981; }
+    .kanji-btn.effect { background: #7c2d12; border-color: #fb923c; }
+    .kanji-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+    .kanji-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .kanji-char {
+      font-size: 28px;
+      line-height: 1;
+      font-weight: 800;
+    }
+    .kanji-role {
+      font-size: 11px;
+      color: #e5e7eb;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .badge {
+      background: #334155;
+      color: #e2e8f0;
+      font-size: 12px;
+      border-radius: 999px;
+      padding: 4px 8px;
+    }
+    .legend-colors {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .legend-chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .legend-chip.attribute { background: #6d28d9; }
+    .legend-chip.modifier { background: #059669; }
+    .legend-chip.effect { background: #ea580c; }
+    .log {
+      height: 460px;
+      overflow: auto;
+      background: #0b1220;
+      border-radius: 12px;
+      padding: 12px;
+      border: 1px solid #374151;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+    .legend ul {
+      margin: 8px 0 0;
+      padding-left: 20px;
+      line-height: 1.7;
+      color: #cbd5e1;
+    }
+    .legend code {
+      background: #0f172a;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    @media (max-width: 920px) {
+      .grid { grid-template-columns: 1fr; }
+      .status-row { grid-template-columns: 1fr; }
+      .log { height: 300px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="title">漢字バトル試作</div>
+    <div class="subtitle">
+      順番メリット対応版。<br>
+      属性・補正・効果の順だけでなく、並び順によって <strong>火力 / 補正 / 効果成功率 / 持続</strong> が変わります。
+    </div>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2 class="section-title">戦闘</h2>
+          <div class="status-row">
+            <div class="status-box">
+              <div><strong>プレイヤー</strong></div>
+              <div id="playerStats" class="small"></div>
+              <div class="meter"><div id="playerHpBar"></div></div>
+              <div class="badge-row" id="playerBuffs"></div>
+            </div>
+            <div class="status-box">
+              <div><strong>敵</strong></div>
+              <div id="enemyStats" class="small"></div>
+              <div class="meter enemy-meter"><div id="enemyHpBar"></div></div>
+              <div class="badge-row" id="enemyBuffs"></div>
+            </div>
+          </div>
+          <div class="notice" id="enemyIntent"></div>
+          <div class="preview">
+            <div class="preview-name" id="skillName">構文未選択</div>
+            <div id="skillPreview">3文字を自由に並べると、ここに順番ボーナス込みのプレビューが出ます。</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <h2 class="section-title">選択中の構文</h2>
+          <div class="selected">
+            <div class="slot" id="slot0">1文字目</div>
+            <div class="slot" id="slot1">2文字目</div>
+            <div class="slot" id="slot2">3文字目</div>
+          </div>
+          <div class="actions">
+            <button class="action" id="confirmBtn">発動</button>
+            <button class="action secondary" id="resetBtn">選択リセット</button>
+            <button class="action warn" id="redrawBtn">手札を引き直す</button>
+            <button class="action secondary" id="newGameBtn">最初から</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <h2 class="section-title">手札</h2>
+          <div class="legend-colors">
+            <span class="legend-chip attribute">属性</span>
+            <span class="legend-chip modifier">補正</span>
+            <span class="legend-chip effect">効果</span>
+          </div>
+          <div class="hand" id="hand"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2 class="section-title">ログ</h2>
+          <div class="log" id="log"></div>
+        </div>
+
+        <div class="card legend" style="margin-top: 16px;">
+          <h2 class="section-title">順番ボーナス</h2>
+          <ul>
+            <li><code>AME</code> 属性→補正→効果: 標準バランス</li>
+            <li><code>MAE</code> 補正→属性→効果: 補正強化型</li>
+            <li><code>EAM</code> 効果→属性→補正: 状態異常特化</li>
+            <li><code>AEM</code> 属性→効果→補正: 応用型</li>
+            <li><code>MEA</code> 補正→効果→属性: 火力寄りロマン型</li>
+            <li><code>EMA</code> 効果→補正→属性: 妨害特化型</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MASTER = {
+      火: { category: "attribute", role: "属性", damage: 20, speed: 0, evade: 0, desc: "標準火力" },
+      水: { category: "attribute", role: "属性", damage: 18, speed: 0, evade: 0, desc: "安定寄り" },
+      雷: { category: "attribute", role: "属性", damage: 17, speed: 10, evade: 0, desc: "速度+10" },
+      風: { category: "attribute", role: "属性", damage: 16, speed: 0, evade: 10, desc: "回避+10" },
+
+      斬: { category: "modifier", role: "補正", damageMul: 1.0, shield: 0, hits: 1, speedDelta: 0, desc: "標準攻撃" },
+      盾: { category: "modifier", role: "補正", damageMul: 0.4, shield: 20, hits: 1, speedDelta: 0, desc: "防御寄り" },
+      連: { category: "modifier", role: "補正", damageMul: 0.6, shield: 0, hits: 2, speedDelta: 0, desc: "2回攻撃" },
+      重: { category: "modifier", role: "補正", damageMul: 1.5, shield: 0, hits: 1, speedDelta: -20, desc: "高火力" },
+
+      毒: { category: "effect", role: "効果", effect: "poison", desc: "5ダメージ×3ターン" },
+      痺: { category: "effect", role: "効果", effect: "paralyze", desc: "30%で行動不能" },
+      凍: { category: "effect", role: "効果", effect: "freeze", desc: "1ターン停止" },
+      焼: { category: "effect", role: "効果", effect: "burn", desc: "3ダメ+攻撃低下" },
+      弱: { category: "effect", role: "効果", effect: "weak", desc: "攻撃-20%" },
+      鈍: { category: "effect", role: "効果", effect: "slow", desc: "速度-30%" },
+      強: { category: "effect", role: "効果", effect: "powerup", desc: "次ターン攻撃+20%" },
+      癒: { category: "effect", role: "効果", effect: "heal", desc: "HP+10" },
+    };
+
+    const ATTRIBUTES = ["火", "水", "雷", "風"];
+    const MODIFIERS = ["斬", "盾", "連", "重"];
+    const EFFECTS = ["毒", "痺", "凍", "焼", "弱", "鈍", "強", "癒"];
+
+    const orderBonus = {
+      AME: { dmg: 1.0, mod: 1.0, eff: 1.0, duration: 0, label: "標準バランス" },
+      MAE: { dmg: 0.9, mod: 1.2, eff: 0.9, duration: 0, label: "補正強化型" },
+      EAM: { dmg: 0.8, mod: 0.8, eff: 1.3, duration: 1, label: "状態異常特化" },
+      AEM: { dmg: 0.9, mod: 0.9, eff: 1.1, duration: 0, label: "応用型" },
+      MEA: { dmg: 1.1, mod: 1.1, eff: 0.8, duration: 0, label: "火力寄りロマン型" },
+      EMA: { dmg: 0.85, mod: 1.0, eff: 1.2, duration: 1, label: "妨害特化型" },
+    };
+
+    const state = {
+      player: null,
+      enemy: null,
+      hand: [],
+      selected: [],
+      turn: 1,
+      log: [],
+      syntaxUses: {},
+      enemyIntent: null,
+      redrawUsed: false,
+      gameOver: false,
+    };
+
+    function createUnit(name, hp) {
+      return {
+        name,
+        maxHp: hp,
+        hp,
+        shield: 0,
+        buffs: {
+          attackUp: 0,
+          defenseUp: 0,
+          speedUp: 0,
+        },
+        statuses: {
+          poison: 0,
+          burn: 0,
+          paralyze: 0,
+          freeze: 0,
+          weak: 0,
+          slow: 0,
+        },
+      };
+    }
+
+    function sample(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function addLog(text) {
+      state.log.push(`[T${state.turn}] ${text}`);
+      state.log = state.log.slice(-100);
+    }
+
+    function initGame() {
+      state.player = createUnit("プレイヤー", 120);
+      state.enemy = createUnit("敵", 140);
+      state.hand = [];
+      state.selected = [];
+      state.turn = 1;
+      state.log = [];
+      state.syntaxUses = {};
+      state.enemyIntent = null;
+      state.redrawUsed = false;
+      state.gameOver = false;
+      drawHand(5);
+      rollEnemyIntent();
+      addLog("戦闘開始。順番を変えると別のメリットが出ます。");
+      render();
+    }
+
+    function drawHand(n) {
+      state.hand = [];
+      state.hand.push(sample(ATTRIBUTES));
+      state.hand.push(sample(MODIFIERS));
+      state.hand.push(sample(EFFECTS));
+      while (state.hand.length < n) {
+        const r = Math.random();
+        if (r < 0.30) state.hand.push(sample(ATTRIBUTES));
+        else if (r < 0.60) state.hand.push(sample(MODIFIERS));
+        else state.hand.push(sample(EFFECTS));
+      }
+    }
+
+    function selectKanji(index) {
+      if (state.gameOver) return;
+      if (state.selected.length >= 3) return;
+      const ch = state.hand[index];
+      state.selected.push(ch);
+      state.hand.splice(index, 1);
+      render();
+    }
+
+    function resetSelection() {
+      state.hand.push(...state.selected);
+      state.selected = [];
+      render();
+    }
+
+    function redrawHand() {
+      if (state.gameOver) return;
+      if (state.redrawUsed) {
+        addLog("このターンはもう引き直せません。");
+        render();
+        return;
+      }
+      state.hand.push(...state.selected);
+      state.selected = [];
+      drawHand(5);
+      state.redrawUsed = true;
+      addLog("手札を引き直した。");
+      render();
+    }
+
+    function syntaxName(chars) {
+      return chars.length ? chars.join("") : "構文未選択";
+    }
+
+    function syntaxPenalty(name) {
+      const count = state.syntaxUses[name] || 0;
+      return Math.max(0.6, 1 - count * 0.15);
+    }
+
+    function categoryCode(ch) {
+      const c = MASTER[ch]?.category;
+      if (c === "attribute") return "A";
+      if (c === "modifier") return "M";
+      if (c === "effect") return "E";
+      return "?";
+    }
+
+    function getPattern(chars) {
+      return chars.map(categoryCode).join("");
+    }
+
+    function getOrderBonus(chars) {
+      const pattern = getPattern(chars);
+      return { pattern, ...(orderBonus[pattern] || { dmg: 0.75, mod: 0.75, eff: 0.75, duration: 0, label: "崩し構文" }) };
+    }
+
+    function buildAction(chars) {
+      const result = {
+        name: syntaxName(chars),
+        damage: 0,
+        shield: 0,
+        heal: 0,
+        speedBonus: 0,
+        evadeBonus: 0,
+        hits: 1,
+        effect: null,
+        effectChance: 1,
+        effectDurationBonus: 0,
+        notes: [],
+        valid: false,
+        pattern: getPattern(chars),
+        orderLabel: "",
+      };
+
+      if (chars.length === 0) return result;
+
+      const items = chars.map(ch => MASTER[ch]).filter(Boolean);
+      const attr = items.find(i => i.category === "attribute");
+      const mod = items.find(i => i.category === "modifier");
+      const eff = items.find(i => i.category === "effect");
+      const order = getOrderBonus(chars);
+      result.orderLabel = `${order.pattern} / ${order.label}`;
+
+      if (attr) {
+        result.damage = attr.damage;
+        result.speedBonus += attr.speed || 0;
+        result.evadeBonus += attr.evade || 0;
+        result.valid = true;
+      }
+
+      if (mod) {
+        result.damage = Math.round(result.damage * mod.damageMul * order.mod);
+        result.shield += Math.round((mod.shield || 0) * order.mod);
+        result.hits = mod.hits || 1;
+        result.speedBonus += mod.speedDelta || 0;
+        result.valid = true;
+      }
+
+      if (result.hits > 1) {
+        result.damage = result.damage * result.hits;
+        result.notes.push(`${result.hits}回攻撃`);
+      }
+
+      if (eff) {
+        result.effect = eff.effect;
+        result.effectChance = order.eff;
+        result.effectDurationBonus = order.duration;
+        result.valid = true;
+      }
+
+      result.damage = Math.round(result.damage * order.dmg);
+
+      if (result.effect) {
+        result.damage = Math.round(result.damage * 0.85);
+      }
+
+      if (result.effect === "heal") {
+        result.heal += Math.round(10 * Math.max(1, order.eff));
+      }
+
+      if (result.effect === "powerup") {
+        result.notes.push("次ターン攻撃アップ");
+      }
+
+      const penalty = syntaxPenalty(result.name);
+      if (penalty < 1) {
+        result.damage = Math.round(result.damage * penalty);
+        result.shield = Math.round(result.shield * Math.max(0.8, penalty));
+        result.heal = Math.round(result.heal * Math.max(0.8, penalty));
+        result.notes.push(`連打減衰 x${penalty.toFixed(2)}`);
+      }
+
+      if (!attr) result.notes.push("属性なしで火力低下");
+      if (!mod) result.notes.push("補正なしで個性弱め");
+      if (!eff && chars.length === 3) result.notes.push("効果なし");
+
+      result.damage = Math.max(0, result.damage);
+      result.shield = Math.max(0, result.shield);
+      result.heal = Math.max(0, result.heal);
+      return result;
+    }
+
+    function applyTurnStatuses(unit, label) {
+      if (unit.statuses.poison > 0) {
+        unit.hp = Math.max(0, unit.hp - 5);
+        unit.statuses.poison -= 1;
+        addLog(`${label}は毒で5ダメージ。`);
+      }
+      if (unit.statuses.burn > 0) {
+        unit.hp = Math.max(0, unit.hp - 3);
+        unit.statuses.burn -= 1;
+        addLog(`${label}は火傷で3ダメージ。`);
+      }
+    }
+
+    function canAct(unit) {
+      if (unit.statuses.freeze > 0) {
+        unit.statuses.freeze -= 1;
+        return { ok: false, reason: "凍結で行動不能" };
+      }
+      if (unit.statuses.paralyze > 0 && Math.random() < 0.3) {
+        unit.statuses.paralyze -= 1;
+        return { ok: false, reason: "麻痺で行動不能" };
+      }
+      return { ok: true, reason: "" };
+    }
+
+    function getAttackMultiplier(unit) {
+      let mul = 1;
+      if (unit.buffs.attackUp > 0) mul += 0.2;
+      if (unit.statuses.weak > 0) mul -= 0.2;
+      if (unit.statuses.burn > 0) mul -= 0.1;
+      return Math.max(0.5, mul);
+    }
+
+    function getSpeed(unit, actionSpeed = 0) {
+      let speed = actionSpeed;
+      if (unit.buffs.speedUp > 0) speed += 20;
+      if (unit.statuses.slow > 0) speed -= 30;
+      return speed;
+    }
+
+    function dealDamage(attacker, defender, rawDamage) {
+      const dmg = Math.round(rawDamage * getAttackMultiplier(attacker));
+      let actual = dmg;
+      if (defender.shield > 0) {
+        const blocked = Math.min(defender.shield, actual);
+        defender.shield -= blocked;
+        actual -= blocked;
+      }
+      defender.hp = Math.max(0, defender.hp - actual);
+      return actual;
+    }
+
+    function applyEffect(attacker, defender, action, isPlayer) {
+      const who = isPlayer ? "敵" : "プレイヤー";
+      switch (action.effect) {
+        case "poison":
+          defender.statuses.poison = Math.min(4, defender.statuses.poison + 1 + action.effectDurationBonus);
+          return `${who}に毒を付与。`;
+        case "paralyze":
+          if (Math.random() < 0.30 * action.effectChance) {
+            defender.statuses.paralyze = Math.min(2 + action.effectDurationBonus, defender.statuses.paralyze + 2);
+            return `${who}に麻痺を付与。`;
+          }
+          return `${who}への麻痺は不発。`;
+        case "freeze":
+          if (Math.random() < 0.20 * action.effectChance) {
+            defender.statuses.freeze = 1 + action.effectDurationBonus;
+            return `${who}を凍結させた。`;
+          }
+          return `${who}への凍結は不発。`;
+        case "burn":
+          defender.statuses.burn = Math.min(4, defender.statuses.burn + 2 + action.effectDurationBonus);
+          defender.statuses.weak = Math.min(2, defender.statuses.weak + 1);
+          return `${who}に火傷を付与。`;
+        case "weak":
+          defender.statuses.weak = Math.min(2 + action.effectDurationBonus, defender.statuses.weak + 2);
+          return `${who}の攻撃を下げた。`;
+        case "slow":
+          defender.statuses.slow = Math.min(2 + action.effectDurationBonus, defender.statuses.slow + 2);
+          return `${who}の速度を下げた。`;
+        case "powerup":
+          attacker.buffs.attackUp = Math.max(attacker.buffs.attackUp, 2 + action.effectDurationBonus);
+          return `${isPlayer ? "プレイヤー" : "敵"}の攻撃が上がった。`;
+        case "heal":
+          attacker.hp = Math.min(attacker.maxHp, attacker.hp + Math.round(10 * action.effectChance));
+          return `${isPlayer ? "プレイヤー" : "敵"}は追加で回復。`;
+        default:
+          return "";
+      }
+    }
+
+    function executeAction(actor, target, action, isPlayer) {
+      const actorName = isPlayer ? "プレイヤー" : "敵";
+      if (action.shield > 0) {
+        actor.shield += action.shield;
+        addLog(`${actorName}はシールド${action.shield}を得た。`);
+      }
+      if (action.heal > 0) {
+        actor.hp = Math.min(actor.maxHp, actor.hp + action.heal);
+        addLog(`${actorName}は${action.heal}回復。`);
+      }
+      if (action.damage > 0) {
+        const actual = dealDamage(actor, target, action.damage);
+        addLog(`${actorName}の${action.name}。${isPlayer ? "敵" : "プレイヤー"}に${actual}ダメージ。`);
+      }
+      if (action.effect) {
+        const msg = applyEffect(actor, target, action, isPlayer);
+        if (msg) addLog(msg);
+      }
+    }
+
+    function buildEnemyAction(intent) {
+      switch (intent.type) {
+        case "heavy":
+          return { name: "重強火", damage: 30, shield: 0, heal: 0, speedBonus: -20, effect: "powerup", hits: 1, effectChance: 0.8, effectDurationBonus: 0 };
+        case "guard":
+          return { name: "盾癒水", damage: 7, shield: 24, heal: 10, speedBonus: 0, effect: null, hits: 1, effectChance: 1, effectDurationBonus: 0 };
+        case "status":
+          return { name: "痺連雷", damage: Math.round(17 * 0.6 * 2 * 0.85 * 0.85), shield: 0, heal: 0, speedBonus: 10, effect: "paralyze", hits: 2, effectChance: 1.2, effectDurationBonus: 1 };
+        case "slow":
+          return { name: "風鈍斬", damage: Math.round(16 * 0.9 * 0.85), shield: 0, heal: 0, speedBonus: 0, effect: "slow", hits: 1, effectChance: 1.1, effectDurationBonus: 0 };
+        default:
+          return { name: "火斬", damage: 20, shield: 0, heal: 0, speedBonus: 0, effect: null, hits: 1, effectChance: 1, effectDurationBonus: 0 };
+      }
+    }
+
+    function rollEnemyIntent() {
+      const intents = [
+        { type: "heavy", text: "予告：ロマン火力型" },
+        { type: "guard", text: "予告：防御と回復" },
+        { type: "status", text: "予告：妨害特化" },
+        { type: "slow", text: "予告：速度低下攻撃" },
+      ];
+      state.enemyIntent = sample(intents);
+    }
+
+    function decayStates(unit) {
+      if (unit.buffs.attackUp > 0) unit.buffs.attackUp -= 1;
+      if (unit.buffs.speedUp > 0) unit.buffs.speedUp -= 1;
+    }
+
+    function performTurn() {
+      if (state.gameOver) return;
+      if (state.selected.length < 2) {
+        addLog("2文字以上選んでください。");
+        render();
+        return;
+      }
+
+      applyTurnStatuses(state.player, "プレイヤー");
+      applyTurnStatuses(state.enemy, "敵");
+
+      if (state.player.hp <= 0) return endBattle(false);
+      if (state.enemy.hp <= 0) return endBattle(true);
+
+      const playerAction = buildAction(state.selected);
+      const enemyAction = buildEnemyAction(state.enemyIntent);
+
+      const playerCan = canAct(state.player);
+      const enemyCan = canAct(state.enemy);
+      const playerSpeed = getSpeed(state.player, playerAction.speedBonus);
+      const enemySpeed = getSpeed(state.enemy, enemyAction.speedBonus || 0);
+      const order = playerSpeed >= enemySpeed ? ["player", "enemy"] : ["enemy", "player"];
+
+      addLog(`${playerAction.name}を発動。パターン: ${playerAction.orderLabel}。${order[0] === "player" ? "プレイヤーが先手。" : "敵が先手。"}`);
+
+      for (const turnActor of order) {
+        if (state.player.hp <= 0 || state.enemy.hp <= 0) break;
+
+        if (turnActor === "player") {
+          if (!playerCan.ok) {
+            addLog(`プレイヤーは${playerCan.reason}。`);
+            continue;
+          }
+          executeAction(state.player, state.enemy, playerAction, true);
+        } else {
+          if (!enemyCan.ok) {
+            addLog(`敵は${enemyCan.reason}。`);
+            continue;
+          }
+          executeAction(state.enemy, state.player, enemyAction, false);
+        }
+      }
+
+      state.syntaxUses[playerAction.name] = (state.syntaxUses[playerAction.name] || 0) + 1;
+      decayStates(state.player);
+      decayStates(state.enemy);
+
+      if (state.enemy.hp <= 0) return endBattle(true);
+      if (state.player.hp <= 0) return endBattle(false);
+
+      state.turn += 1;
+      state.selected = [];
+      drawHand(5);
+      state.redrawUsed = false;
+      rollEnemyIntent();
+      render();
+    }
+
+    function endBattle(win) {
+      state.gameOver = true;
+      addLog(win ? "勝利。試作はここで終了。" : "敗北。最初から再挑戦できます。");
+      render();
+    }
+
+    function getBadges(unit) {
+      const arr = [];
+      if (unit.shield > 0) arr.push(`盾 ${unit.shield}`);
+      if (unit.statuses.poison > 0) arr.push(`毒 ${unit.statuses.poison}`);
+      if (unit.statuses.burn > 0) arr.push(`焼 ${unit.statuses.burn}`);
+      if (unit.statuses.paralyze > 0) arr.push(`痺 ${unit.statuses.paralyze}`);
+      if (unit.statuses.freeze > 0) arr.push(`凍 ${unit.statuses.freeze}`);
+      if (unit.statuses.weak > 0) arr.push(`弱 ${unit.statuses.weak}`);
+      if (unit.statuses.slow > 0) arr.push(`鈍 ${unit.statuses.slow}`);
+      if (unit.buffs.attackUp > 0) arr.push(`強 ${unit.buffs.attackUp}`);
+      return arr;
+    }
+
+    function renderBadges(el, badges) {
+      el.innerHTML = badges.length ? badges.map(b => `<span class="badge">${b}</span>`).join("") : `<span class="small">状態なし</span>`;
+    }
+
+    function renderSlots() {
+      const labels = ["1文字目", "2文字目", "3文字目"];
+      for (let i = 0; i < 3; i++) {
+        const slot = document.getElementById(`slot${i}`);
+        const ch = state.selected[i];
+        slot.className = "slot";
+        if (ch) {
+          const category = MASTER[ch].category;
+          slot.classList.add("filled", category);
+          slot.innerHTML = `<div><div class="big">${ch}</div><div class="small">${MASTER[ch].role}</div></div>`;
+        } else {
+          slot.innerHTML = labels[i];
+        }
+      }
+    }
+
+    function renderHand() {
+      const hand = document.getElementById("hand");
+      hand.innerHTML = "";
+      state.hand.forEach((ch, index) => {
+        const data = MASTER[ch];
+        const btn = document.createElement("button");
+        btn.className = `kanji-btn ${data.category}`;
+        btn.disabled = state.selected.length >= 3 || state.gameOver;
+        btn.innerHTML = `
+          <div class="kanji-char">${ch}</div>
+          <div class="kanji-role">${data.role}</div>
+          <div class="small">${data.desc}</div>
+        `;
+        btn.onclick = () => selectKanji(index);
+        hand.appendChild(btn);
+      });
+    }
+
+    function describeEffect(effect) {
+      const map = {
+        poison: "毒付与",
+        paralyze: "麻痺付与",
+        freeze: "凍結付与",
+        burn: "火傷付与",
+        weak: "攻撃低下付与",
+        slow: "速度低下付与",
+        powerup: "自己強化",
+        heal: "回復",
+      };
+      return map[effect] || "なし";
+    }
+
+    function renderPreview() {
+      if (state.selected.length === 0) {
+        document.getElementById("skillName").textContent = "構文未選択";
+        document.getElementById("skillPreview").textContent = "3文字を自由に並べると、ここに順番ボーナス込みのプレビューが出ます。";
+        return;
+      }
+      const action = buildAction(state.selected);
+      document.getElementById("skillName").textContent = action.name;
+      const lines = [];
+      lines.push(`順番: ${action.orderLabel}`);
+      if (action.damage > 0) lines.push(`ダメージ ${action.damage}`);
+      if (action.shield > 0) lines.push(`シールド ${action.shield}`);
+      if (action.heal > 0) lines.push(`回復 ${action.heal}`);
+      if (action.speedBonus !== 0) lines.push(`速度補正 ${action.speedBonus > 0 ? "+" : ""}${action.speedBonus}`);
+      if (action.effect) lines.push(`${describeEffect(action.effect)} × 成功率補正 ${action.effectChance.toFixed(2)}`);
+      if (action.effectDurationBonus > 0) lines.push(`持続 +${action.effectDurationBonus}`);
+      if (action.notes.length) lines.push(`補足: ${action.notes.join(" / ")}`);
+      document.getElementById("skillPreview").textContent = lines.join(" ・ ");
+    }
+
+    function render() {
+      document.getElementById("playerStats").textContent = `HP ${state.player.hp}/${state.player.maxHp}`;
+      document.getElementById("enemyStats").textContent = `HP ${state.enemy.hp}/${state.enemy.maxHp}`;
+      document.getElementById("playerHpBar").style.width = `${(state.player.hp / state.player.maxHp) * 100}%`;
+      document.getElementById("enemyHpBar").style.width = `${(state.enemy.hp / state.enemy.maxHp) * 100}%`;
+      renderBadges(document.getElementById("playerBuffs"), getBadges(state.player));
+      renderBadges(document.getElementById("enemyBuffs"), getBadges(state.enemy));
+      document.getElementById("enemyIntent").textContent = state.gameOver ? "戦闘終了" : state.enemyIntent.text;
+      renderSlots();
+      renderHand();
+      renderPreview();
+      const logEl = document.getElementById("log");
+      logEl.textContent = state.log.join("\n");
+      logEl.scrollTop = logEl.scrollHeight;
+      document.getElementById("confirmBtn").disabled = state.gameOver;
+      document.getElementById("resetBtn").disabled = state.gameOver;
+      document.getElementById("redrawBtn").disabled = state.gameOver;
+    }
+
+    document.getElementById("confirmBtn").addEventListener("click", performTurn);
+    document.getElementById("resetBtn").addEventListener("click", resetSelection);
+    document.getElementById("redrawBtn").addEventListener("click", redrawHand);
+    document.getElementById("newGameBtn").addEventListener("click", initGame);
+
+    initGame();
+  </script>
+</body>
+</html>
